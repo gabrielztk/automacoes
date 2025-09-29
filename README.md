@@ -16,10 +16,12 @@ A ideia é que este seja um espaço **centralizado**, onde você encontra todo o
 Cada tutorial possui sua própria pasta dentro do diretório `tutorials/`.  
 A estrutura segue o formato:
 
+```bash
 tutorials/
 ├── nome-do-tutorial/
 │ ├── arquivos-do-projeto
 │ └── README.md
+```
 
 
 ### Exemplos
@@ -54,5 +56,5 @@ Você pode abrir uma **issue** ou enviar um **pull request**.
 ---
 
 ## 📜 Licença
-Todo o conteúdo deste repositório é distribuído sob a licença **MIT**.  
+Todo o conteúdo deste repositório é distribuído sob a licença **GPLv3**.  
 Fique à vontade para usar e adaptar nos seus projetos.
