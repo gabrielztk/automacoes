@@ -18,7 +18,7 @@ Este repositório contém um conjunto de **roles Ansible** para realizar o deplo
 
 ## 📂 Estrutura
 
-```
+```bash
 ansible-glpi/
 ├── inventories/
 │ └── production
@@ -32,6 +32,8 @@ ansible-glpi/
     ├── ssl/
     └── backup/
 ```
+
+### Roles
 
 - ⚙️ dependencias: prepara o servidor com pacotes básicos.
 
@@ -80,6 +82,8 @@ php_post_max_size: "32M"
 
 As seguinte variáveis recomendo que sejam guardadas em um vault Ansible, ou em variáveis de ambiente:
 
+### Vault
+
 ```bash
 # Criar Vault
 ansible-vault create group_vars/all/vault.yml
@@ -87,6 +91,8 @@ ansible-vault create group_vars/all/vault.yml
 # Editar variáveis
 ansible-vault edit group_vars/all/vault.yml
 ```
+
+### Variáveis sensíveis
 
 ```yaml
 mariadb_root_password: "senha_forte"
