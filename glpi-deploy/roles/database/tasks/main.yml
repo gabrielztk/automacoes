@@ -1,0 +1,69 @@
+---
+# tasks file for database
+- name: Instalar dependências Python para MySQL
+  apt:
+    name:
+      - python3-pymysql
+    state: present
+  become: yes
+
+- name: Instalar MariaDB
+  apt:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - mariadb-server
+    - mariadb-client
+
+- name: Configurar MariaDB
+  template:
+    src: my.cnf.j2
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+  notify: Restart MariaDB
+
+- name: Verificar plugin de autenticação do root@localhost
+  community.mysql.mysql_query:
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+    query: "SELECT plugin FROM mysql.user WHERE user = 'root' AND host = 'localhost';"
+  register: socket_query
+  become: yes
+  ignore_errors: yes
+
+- name: Inicializar variável socket_desabilitado
+  set_fact:
+    socket_desabilitado: false
+
+- name: Definir fato indicando se socket está desabilitado
+  set_fact:
+    socket_desabilitado: true
+  when: >
+    (socket_query.failed is defined and socket_query.failed)
+
+- name: Incluir configuração segura do MariaDB
+  include_tasks: secure.yml
+  when: socket_desabilitado != true
+
+- name: Criar banco do GLPI
+  mysql_db:
+    name: "{{ glpi_db_name }}"
+    state: present
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+
+- name: Criar usuário do GLPI
+  mysql_user:
+    name: "{{ glpi_db_user }}"
+    password: "{{ glpi_db_password }}"
+    priv: "{{ glpi_db_name }}.*:ALL"
+    host: "localhost"
+    state: present
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+
+- name: Conceder acesso ao time zone para o usuário do GLPI
+  community.mysql.mysql_query:
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+    query: "GRANT SELECT ON mysql.time_zone_name TO '{{ glpi_db_user }}'@'localhost';"

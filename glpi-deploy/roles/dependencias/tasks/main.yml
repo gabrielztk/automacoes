@@ -1,0 +1,21 @@
+---
+# tasks file for dependencias
+- name: Atualizar cache dos pacotes (apt-get update)
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Fazer upgrade dos pacotes instalados (apt-get upgrade)
+  ansible.builtin.apt:
+    upgrade: dist
+
+- name: Instalar dependências
+  ansible.builtin.apt:
+    name:
+      - wget
+      - git
+      - tar
+      - cron
+    state: present
+    update_cache: yes
+    cache_valid_time: 3600

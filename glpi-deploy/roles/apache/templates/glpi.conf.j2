@@ -1,0 +1,23 @@
+<VirtualHost *:80>
+
+    ServerName {{ glpi_domain }}
+
+    DocumentRoot {{ glpi_path }}/public
+
+    <Directory {{ glpi_path }}/public>
+
+        Require all granted
+        AllowOverride All
+
+        RewriteEngine On
+        
+        RewriteCond %{HTTP:Authorization} ^(.+)$
+        RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+        
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteRule ^(.*)$ index.php [QSA,L]
+
+    </Directory>
+
+</VirtualHost>
+

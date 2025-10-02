@@ -1,0 +1,72 @@
+---
+# tasks file for ssl
+- name: Instalar dependências do Certbot
+  apt:
+    name:
+      - python3
+      - python3-venv
+      - python3-pip
+      - python3-dev
+      - libaugeas-dev
+      - gcc
+    state: present
+    update_cache: yes
+
+- name: Criar venv para Certbot
+  command: python3 -m venv /opt/certbot
+  args:
+    creates: /opt/certbot/bin/activate
+
+- name: Atualizar pip dentro do venv
+  command: /opt/certbot/bin/pip install --upgrade pip
+
+- name: Instalar Certbot e plugins no venv
+  command: /opt/certbot/bin/pip install certbot certbot-apache certbot-dns-cloudflare
+
+- name: Criar symlink do Certbot
+  file:
+    src: /opt/certbot/bin/certbot
+    dest: /usr/bin/certbot
+    state: link
+    force: yes
+
+- name: Criar diretório para configuração do Cloudflare
+  file:
+    path: /etc/glpi
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Copiar configuração do Cloudflare
+  template:
+    src: cloudflare.ini.j2
+    dest: /etc/glpi/cloudflare.ini
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Gerar certificado SSL (se ainda não existir)
+  command: |
+    sudo certbot \
+      --non-interactive \
+      --agree-tos \
+      --email {{ glpi_admin_email }} \
+      --preferred-challenges dns \
+      --authenticator dns-cloudflare \
+      --dns-cloudflare-credentials /etc/glpi/cloudflare.ini \
+      --dns-cloudflare-propagation-seconds 360 \
+      -d "{{ glpi_domain }}" \
+      -i apache
+
+  args:
+    creates: "/etc/letsencrypt/live/{{ glpi_domain }}/fullchain.pem"
+  notify: Reload Apache
+
+- name: Agendar renovação automática
+  cron:
+    name: "Renovar certificado Let’s Encrypt"
+    minute: "0"
+    hour: "3"
+    user: root
+    job: "certbot renew --quiet"

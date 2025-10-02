@@ -1,0 +1,10 @@
+#!/bin/bash
+BACKUP_DIR="/backup"
+DATE=$(date +%F)
+mkdir -p $BACKUP_DIR
+
+# Banco de dados
+mysqldump -u{{ glpi_db_user }} -p{{ glpi_db_password }} {{ glpi_db_name }} > $BACKUP_DIR/glpi_db_$DATE.sql
+
+# Arquivos
+tar -czf $BACKUP_DIR/glpi_files_$DATE.tar.gz /var/www/glpi/files

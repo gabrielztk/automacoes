@@ -1,0 +1,32 @@
+- name: Deploy GLPI
+  hosts: glpi_servers
+  become: yes
+  become_user: root
+
+  vars:
+    glpi_version: "11.0.0"
+    glpi_db_name: "glpi"
+    glpi_db_user: "glpiuser"
+    glpi_domain: "glpi.meudominio.com"
+    php_memory_limit: "512M"
+    php_max_execution_time: "300"
+    php_upload_max_filesize: "32M"
+    php_post_max_size: "32M"
+    php_max_input_vars: 5000
+    php_session_cookie_httponly: On
+    php_session_cookie_secure: On
+    php_timezone: America/Sao_Paulo
+    web_root_path: "/var/www/html"
+    glpi_path: "{{ web_root_path }}/glpi"
+    glpi_config_path: /etc/glpi/
+    glpi_log_path: /var/log/glpi
+    glpi_files_path: /var/lib/glpi
+
+  roles:
+    - dependencias
+    - database
+    - php
+    - apache
+    - glpi
+    - ssl
+    - backup

@@ -1,0 +1,39 @@
+---
+# tasks file for apache
+- name: Instalar Apache
+  apt:
+    name: apache2
+    state: present
+
+- name: Ativar módulos necessários
+  apache2_module:
+    state: present
+    name: "{{ item }}"
+  loop:
+    - rewrite
+    - ssl
+    - headers
+
+- name: Criar VirtualHost GLPI
+  template:
+    src: glpi.conf.j2
+    dest: /etc/apache2/sites-available/glpi.conf
+  notify: Restart Apache
+
+- name: Desabilitar site apache padrão
+  command: a2dissite 000-default.conf
+  notify: Restart Apache
+
+- name: Garantir ServerName em apache2.conf
+  ansible.builtin.lineinfile:
+    path: /etc/apache2/apache2.conf
+    regexp: '^ServerName\s+'
+    line: "ServerName {{ glpi_domain }}"
+    backrefs: no
+  become: yes
+
+- name: Recarregar apache
+  ansible.builtin.service:
+    name: apache2
+    state: reloaded
+  become: yes

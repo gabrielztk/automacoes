@@ -1,0 +1,14 @@
+---
+# tasks file for backup
+- name: Criar script de backup
+  template:
+    src: backup.sh.j2
+    dest: /usr/local/bin/glpi_backup.sh
+    mode: "0750"
+
+- name: Configurar cron de backup diário
+  cron:
+    name: "Backup GLPI"
+    user: root
+    job: "/usr/local/bin/glpi_backup.sh"
+    special_time: daily

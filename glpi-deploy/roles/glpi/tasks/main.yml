@@ -1,0 +1,123 @@
+---
+# tasks file for glpi
+- name: Checar se a pasta existe
+  stat:
+    path: "{{ glpi_path }}"
+  register: glpi_dir
+
+- name: Definir variável com base na versão do GLPI
+  set_fact:
+    glpi_allow_superuser: >-
+      {{ '--allow-superuser' if (glpi_version is version('11.0.0', '>=')) else '' }}
+
+- name: Remover diretório do GLPI, possibilita update de versões
+  ansible.builtin.file:
+    path: "{{ glpi_path }}"
+    state: absent
+  become: yes
+
+- name: Baixar GLPI
+  get_url:
+    url: "https://github.com/glpi-project/glpi/releases/download/{{ glpi_version }}/glpi-{{ glpi_version }}.tgz"
+    dest: "/tmp/glpi-{{ glpi_version }}.tgz"
+
+- name: Extrair GLPI
+  unarchive:
+    src: "/tmp/glpi-{{ glpi_version }}.tgz"
+    dest: "{{ web_root_path }}"
+    remote_src: yes
+
+- name: Criar diretórios necessários para GLPI
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {
+        path: "{{ glpi_config_path }}",
+        owner: "root",
+        group: "root",
+        mode: "0755",
+      }
+    - {
+        path: "{{ glpi_files_path }}",
+        owner: "www-data",
+        group: "www-data",
+        mode: "0755",
+      }
+    - {
+        path: "{{ glpi_log_path }}",
+        owner: "www-data",
+        group: "www-data",
+        mode: "0750",
+      }
+  become: yes
+
+- name: Criar arquivo de configuração
+  template:
+    src: downstream.php.j2
+    dest: "{{ glpi_path }}/inc/downstream.php"
+
+- name: Criar arquivo de configuração
+  template:
+    src: local_define.php.j2
+    dest: "{{ glpi_config_path }}/local_define.php"
+
+# handlers file for glpi
+- name: Mudar permissionamento
+  ansible.builtin.shell: |
+    cp -r /var/www/html/glpi/config/* {{ glpi_config_path }}
+    rm -rf /var/www/html/glpi/config/
+
+    cp -r /var/www/html/glpi/files/* {{ glpi_files_path }}
+    rm -rf /var/www/html/glpi/files/
+
+    cp -r /var/lib/glpi/files/_log/* {{ glpi_log_path }}
+    rm -rf /var/lib/glpi/files/_log/
+  notify: Mudar permissionamento
+
+- name: Executar instalação do GLPI via console PHP
+  ansible.builtin.command: |
+    php bin/console db:install
+    --no-interaction
+    -L pt_BR
+    --no-telemetry
+    --db-name={{ glpi_db_name }}
+    --db-user={{ glpi_db_user }}
+    --db-password={{ glpi_db_password }}
+    --reconfigure
+    --force
+    {{ glpi_allow_superuser }}
+  args:
+    chdir: "{{ glpi_path }}"
+  become: yes
+  become_user: root
+  when: not glpi_dir.stat.exists
+
+- name: Executar update do GLPI via console PHP
+  ansible.builtin.command: |
+    php bin/console db:update --no-interaction {{ glpi_allow_superuser }}
+  args:
+    chdir: "{{ glpi_path }}"
+  become: yes
+  become_user: root
+  when: glpi_dir.stat.exists and glpi_dir.stat.isdir
+
+- name: Remover instalador após configuração
+  file:
+    path: /var/www/html/glpi/install/install.php
+    state: absent
+  notify: Mudar permissionamento
+
+- name: Configurar cron do GLPI
+  ansible.builtin.cron:
+    name: "GLPI cron"
+    user: www-data
+    minute: "*/5"
+    job: "/usr/bin/php {{ glpi_path }}/front/cron.php"
+
+- name: Ativar site GLPI
+  command: a2ensite glpi.conf
+  notify: Restart Apache

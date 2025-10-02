@@ -1,0 +1,67 @@
+---
+# tasks file for php
+- name: Instalar PHP e extensões
+  apt:
+    name:
+      - php
+      - php-cli
+      - php-mysql
+      - php-curl
+      - php-gd
+      - php-intl
+      - php-mbstring
+      - php-xml
+      - php-zip
+      - php-apcu
+      - php-bcmath
+      - php-redis
+      - php-bz2
+      - php-common
+      - php-imap
+      - php-ldap
+      - php-xmlrpc
+      - php-soap
+      - php-cas
+      - libapache2-mod-php
+    state: present
+
+- name: Ajustar parâmetros do php.ini
+  ansible.builtin.lineinfile:
+    path: /etc/php/8.3/apache2/php.ini
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    backrefs: yes
+  loop:
+    - {
+        regexp: '^;?upload_max_filesize\s*=.*',
+        line: "upload_max_filesize = {{ php_upload_max_filesize }}",
+      }
+    - {
+        regexp: '^;?post_max_size\s*=.*',
+        line: "post_max_size = {{ php_post_max_size }}",
+      }
+    - {
+        regexp: '^;?max_execution_time\s*=.*',
+        line: "max_execution_time = {{ php_max_execution_time }}",
+      }
+    - {
+        regexp: '^;?max_input_vars\s*=.*',
+        line: "max_input_vars = {{ php_max_input_vars }}",
+      }
+    - {
+        regexp: '^;?memory_limit\s*=.*',
+        line: "memory_limit = {{ php_memory_limit }}",
+      }
+    - {
+        regexp: '^;?session\.cookie_httponly\s*=.*',
+        line: "session.cookie_httponly = {{ php_session_cookie_httponly }}",
+      }
+    - {
+        regexp: '^;?session\.cookie_secure\s*=.*',
+        line: "session.cookie_secure = {{ php_session_cookie_secure }}",
+      }
+    - {
+        regexp: '^;?date\.timezone\s*=.*',
+        line: "date.timezone = {{ php_timezone }}",
+      }
+  notify: Restart Apache

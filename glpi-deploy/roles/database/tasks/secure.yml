@@ -1,0 +1,42 @@
+# Este arquivo substitui o mysql_secure_installation de forma idempotente
+
+- name: Definir senha do root
+  mysql_user:
+    name: root
+    host: localhost
+    password: "{{ mariadb_root_password }}"
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+    state: present
+
+- name: Remover usuários anônimos
+  mysql_user:
+    name: ""
+    host_all: true
+    state: absent
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+
+- name: Remover acesso remoto ao root
+  mysql_user:
+    name: root
+    host: "{{ item }}"
+    state: absent
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+  loop:
+    - "%"
+    - "{{ inventory_hostname }}"
+  when: item != "localhost"
+
+- name: Remover banco de testes
+  mysql_db:
+    name: test
+    state: absent
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+
+- name: Recarregar privilégios
+  mysql_query:
+    login_user: root
+    login_password: "{{ mariadb_root_password }}"
+    query: "FLUSH PRIVILEGES;"
